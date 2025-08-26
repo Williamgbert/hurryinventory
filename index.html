@@ -1,0 +1,529 @@
+import React, { useState, useRef } from 'react';
+import { ChevronRight, Download, Clock, Heart, Brain, Home, Briefcase, Users, Church } from 'lucide-react';
+
+const HurryInventoryApp = () => {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [responses, setResponses] = useState({});
+  const [results, setResults] = useState(null);
+  const [showResults, setShowResults] = useState(false);
+  const reportRef = useRef();
+
+  // Assessment categories based on Comer's framework
+  const categories = [
+    {
+      id: 'schedule',
+      title: 'Schedule & Time Management',
+      icon: Clock,
+      description: 'How you structure and manage your daily time'
+    },
+    {
+      id: 'spiritual',
+      title: 'Spiritual Practices',
+      icon: Church,
+      description: 'Your engagement with spiritual disciplines'
+    },
+    {
+      id: 'relationships',
+      title: 'Relationships & Community',
+      icon: Users,
+      description: 'Quality of your connections with others'
+    },
+    {
+      id: 'work',
+      title: 'Work & Productivity',
+      icon: Briefcase,
+      description: 'Your approach to work and achievement'
+    },
+    {
+      id: 'home',
+      title: 'Home & Rest',
+      icon: Home,
+      description: 'How you approach rest and domestic life'
+    },
+    {
+      id: 'mental',
+      title: 'Mental & Emotional State',
+      icon: Brain,
+      description: 'Your inner life and emotional well-being'
+    }
+  ];
+
+  const questions = {
+    schedule: [
+      "I frequently feel like there's not enough time in the day",
+      "I regularly run late or feel rushed getting places",
+      "I pack my schedule with back-to-back commitments",
+      "I feel guilty when I'm not being productive",
+      "I multitask constantly throughout my day"
+    ],
+    spiritual: [
+      "I struggle to find time for prayer or meditation",
+      "I feel distant from God due to my busy schedule",
+      "My spiritual practices feel rushed or mechanical",
+      "I rarely have extended periods of silence or solitude",
+      "I feel too tired for meaningful spiritual engagement"
+    ],
+    relationships: [
+      "I'm often distracted when spending time with family/friends",
+      "I frequently cancel social plans due to other commitments",
+      "Conversations feel rushed or superficial",
+      "I struggle to be fully present with others",
+      "I prioritize tasks over relationship time"
+    ],
+    work: [
+      "I regularly work longer hours than intended",
+      "I check work emails/messages outside of work hours",
+      "I feel anxious when I'm not being productive",
+      "My identity is strongly tied to my productivity",
+      "I struggle to say no to additional responsibilities"
+    ],
+    home: [
+      "I find it difficult to truly relax at home",
+      "I feel restless during downtime",
+      "I struggle to maintain healthy sleep habits",
+      "My home feels chaotic or disorganized",
+      "I rarely engage in leisurely activities"
+    ],
+    mental: [
+      "I frequently feel overwhelmed or stressed",
+      "My mind constantly races with things to do",
+      "I struggle to focus on one thing at a time",
+      "I feel irritable or impatient regularly",
+      "I experience physical symptoms of stress"
+    ]
+  };
+
+  const handleResponse = (categoryId, questionIndex, value) => {
+    setResponses(prev => ({
+      ...prev,
+      [`${categoryId}_${questionIndex}`]: value
+    }));
+  };
+
+  const calculateResults = () => {
+    const categoryScores = {};
+    let totalScore = 0;
+    let questionCount = 0;
+
+    categories.forEach(category => {
+      let categoryTotal = 0;
+      const categoryQuestions = questions[category.id];
+      
+      categoryQuestions.forEach((_, index) => {
+        const response = responses[`${category.id}_${index}`] || 0;
+        categoryTotal += response;
+        questionCount++;
+      });
+      
+      const categoryAverage = categoryTotal / categoryQuestions.length;
+      categoryScores[category.id] = {
+        score: categoryAverage,
+        level: getHurryLevel(categoryAverage),
+        title: category.title
+      };
+      totalScore += categoryTotal;
+    });
+
+    const overallAverage = totalScore / questionCount;
+    const overallLevel = getHurryLevel(overallAverage);
+    
+    setResults({
+      overall: { score: overallAverage, level: overallLevel },
+      categories: categoryScores,
+      recommendations: generateRecommendations(categoryScores, overallLevel)
+    });
+    setShowResults(true);
+  };
+
+  const getHurryLevel = (score) => {
+    if (score <= 1.5) return { level: 'Healthy Pace', color: 'text-green-600', bgColor: 'bg-green-100' };
+    if (score <= 2.5) return { level: 'Mild Hurry', color: 'text-yellow-600', bgColor: 'bg-yellow-100' };
+    if (score <= 3.5) return { level: 'Moderate Hurry', color: 'text-orange-600', bgColor: 'bg-orange-100' };
+    return { level: 'Severe Hurry', color: 'text-red-600', bgColor: 'bg-red-100' };
+  };
+
+  const generateRecommendations = (categoryScores, overallLevel) => {
+    const recs = {
+      immediate: [],
+      longterm: [],
+      spiritual: []
+    };
+
+    // Analyze highest scoring (most hurried) categories
+    const sortedCategories = Object.entries(categoryScores)
+      .sort((a, b) => b[1].score - a[1].score)
+      .slice(0, 3);
+
+    sortedCategories.forEach(([categoryId, data]) => {
+      if (data.score > 2.5) {
+        switch (categoryId) {
+          case 'schedule':
+            recs.immediate.push("Implement a 'not-to-do' list to eliminate non-essential activities");
+            recs.longterm.push("Practice saying 'no' to new commitments for the next month");
+            break;
+          case 'spiritual':
+            recs.spiritual.push("Start with 10 minutes of daily silence before any activities");
+            recs.immediate.push("Choose one spiritual discipline to practice consistently");
+            break;
+          case 'relationships':
+            recs.immediate.push("Schedule uninterrupted time with loved ones weekly");
+            recs.longterm.push("Practice the discipline of presence - put away devices during conversations");
+            break;
+          case 'work':
+            recs.immediate.push("Set specific boundaries for work hours and stick to them");
+            recs.longterm.push("Evaluate whether your work expectations are realistic and sustainable");
+            break;
+          case 'home':
+            recs.immediate.push("Create a evening routine that promotes rest and reflection");
+            recs.longterm.push("Designate technology-free zones and times in your home");
+            break;
+          case 'mental':
+            recs.spiritual.push("Practice breath prayer or centering prayer to calm racing thoughts");
+            recs.immediate.push("Implement mindfulness breaks throughout your day");
+            break;
+        }
+      }
+    });
+
+    // Add overall recommendations based on severity
+    if (overallLevel.level === 'Severe Hurry') {
+      recs.immediate.unshift("Consider taking a complete rest from non-essential activities for 24-48 hours");
+      recs.spiritual.unshift("Seek spiritual direction or counseling to address underlying drivers of hurry");
+    }
+
+    return recs;
+  };
+
+  const generatePDFContent = () => {
+    if (!results) return '';
+    
+    let content = `PERSONAL HURRY INVENTORY ASSESSMENT RESULTS
+Generated: ${new Date().toLocaleDateString()}
+
+OVERALL ASSESSMENT:
+Hurry Level: ${results.overall.level.level}
+Overall Score: ${results.overall.score.toFixed(1)}/5
+
+CATEGORY BREAKDOWN:
+`;
+
+    Object.entries(results.categories).forEach(([key, data]) => {
+      content += `\n${data.title}: ${data.level.level} (${data.score.toFixed(1)}/5)`;
+    });
+
+    content += `\n\nPERSONALIZED RECOMMENDATIONS:
+
+IMMEDIATE ACTIONS (Start Today):`;
+    results.recommendations.immediate.forEach((rec, index) => {
+      content += `\n${index + 1}. ${rec}`;
+    });
+
+    content += `\n\nLONG-TERM CHANGES (Next 30 Days):`;
+    results.recommendations.longterm.forEach((rec, index) => {
+      content += `\n${index + 1}. ${rec}`;
+    });
+
+    content += `\n\nSPIRITUAL FORMATION PRACTICES:`;
+    results.recommendations.spiritual.forEach((rec, index) => {
+      content += `\n${index + 1}. ${rec}`;
+    });
+
+    content += `\n\nREFLECTION QUESTIONS:
+- What patterns do you notice in your highest scoring areas?
+- Which recommendation feels most challenging? Why?
+- What would your life look like if you eliminated hurry from this area?
+- How might slowing down in these areas enhance your spiritual formation?
+
+Remember: "The goal is not to get more done. The goal is to have less to do." - John Mark Comer`;
+
+    return content;
+  };
+
+  const downloadPDF = () => {
+    const content = generatePDFContent();
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Hurry_Inventory_Results.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  if (showResults) {
+    return (
+      <div className="max-w-4xl mx-auto p-6 bg-gray-50 min-h-screen">
+        <div className="bg-white rounded-lg shadow-lg p-8" ref={reportRef}>
+          <div className="text-center mb-8">
+            <Heart className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">Your Hurry Inventory Results</h1>
+            <p className="text-gray-600">Personal Assessment Based on "The Ruthless Elimination of Hurry"</p>
+          </div>
+
+          {/* Overall Score */}
+          <div className="text-center mb-8">
+            <div className={`inline-block px-6 py-3 rounded-full ${results.overall.level.bgColor} mb-4`}>
+              <span className={`text-2xl font-bold ${results.overall.level.color}`}>
+                {results.overall.level.level}
+              </span>
+            </div>
+            <p className="text-lg text-gray-700">
+              Overall Hurry Score: {results.overall.score.toFixed(1)}/5.0
+            </p>
+          </div>
+
+          {/* Category Breakdown */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold text-gray-800 mb-6">Category Analysis</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              {Object.entries(results.categories).map(([key, data]) => {
+                const category = categories.find(c => c.id === key);
+                const IconComponent = category.icon;
+                return (
+                  <div key={key} className="border rounded-lg p-4 bg-gray-50">
+                    <div className="flex items-center mb-2">
+                      <IconComponent className="w-5 h-5 text-blue-600 mr-2" />
+                      <h3 className="font-semibold text-gray-800">{data.title}</h3>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className={`px-3 py-1 rounded-full text-sm ${data.level.bgColor} ${data.level.color}`}>
+                        {data.level.level}
+                      </span>
+                      <span className="text-lg font-bold text-gray-700">{data.score.toFixed(1)}/5</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Recommendations */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold text-gray-800 mb-6">Your Personalized Action Plan</h2>
+            
+            {results.recommendations.immediate.length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-green-700 mb-3">🚀 Immediate Actions (Start Today)</h3>
+                <ul className="space-y-2">
+                  {results.recommendations.immediate.map((rec, index) => (
+                    <li key={index} className="flex items-start">
+                      <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-0.5">
+                        {index + 1}
+                      </span>
+                      <span className="text-gray-700">{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {results.recommendations.longterm.length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-blue-700 mb-3">📅 Long-term Changes (Next 30 Days)</h3>
+                <ul className="space-y-2">
+                  {results.recommendations.longterm.map((rec, index) => (
+                    <li key={index} className="flex items-start">
+                      <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-0.5">
+                        {index + 1}
+                      </span>
+                      <span className="text-gray-700">{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {results.recommendations.spiritual.length > 0 && (
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-purple-700 mb-3">🙏 Spiritual Formation Practices</h3>
+                <ul className="space-y-2">
+                  {results.recommendations.spiritual.map((rec, index) => (
+                    <li key={index} className="flex items-start">
+                      <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-0.5">
+                        {index + 1}
+                      </span>
+                      <span className="text-gray-700">{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Reflection Questions */}
+          <div className="bg-blue-50 rounded-lg p-6 mb-8">
+            <h3 className="text-lg font-semibold text-blue-800 mb-4">Reflection Questions</h3>
+            <ul className="space-y-2 text-blue-700">
+              <li>• What patterns do you notice in your highest scoring areas?</li>
+              <li>• Which recommendation feels most challenging? Why?</li>
+              <li>• What would your life look like if you eliminated hurry from these areas?</li>
+              <li>• How might slowing down enhance your spiritual formation?</li>
+            </ul>
+          </div>
+
+          {/* Quote */}
+          <div className="text-center mb-8 p-6 bg-gray-100 rounded-lg">
+            <p className="text-lg italic text-gray-700 mb-2">
+              "The goal is not to get more done. The goal is to have less to do."
+            </p>
+            <p className="text-sm text-gray-600">- John Mark Comer</p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button
+              onClick={downloadPDF}
+              className="flex items-center justify-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <Download className="w-5 h-5 mr-2" />
+              Download Report
+            </button>
+            <button
+              onClick={() => {setShowResults(false); setCurrentStep(0); setResponses({}); setResults(null);}}
+              className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Take Assessment Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentStep < categories.length) {
+    const category = categories[currentStep];
+    const IconComponent = category.icon;
+    const categoryQuestions = questions[category.id];
+
+    return (
+      <div className="max-w-3xl mx-auto p-6 bg-gray-50 min-h-screen">
+        <div className="bg-white rounded-lg shadow-lg p-8">
+          {/* Progress */}
+          <div className="mb-8">
+            <div className="flex justify-between text-sm text-gray-600 mb-2">
+              <span>Step {currentStep + 1} of {categories.length}</span>
+              <span>{Math.round(((currentStep) / categories.length) * 100)}% Complete</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div 
+                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                style={{ width: `${(currentStep / categories.length) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Category Header */}
+          <div className="text-center mb-8">
+            <IconComponent className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">{category.title}</h2>
+            <p className="text-gray-600">{category.description}</p>
+          </div>
+
+          {/* Questions */}
+          <div className="space-y-6 mb-8">
+            <p className="text-lg font-medium text-gray-700 mb-6">
+              Rate how often each statement applies to you:
+            </p>
+            {categoryQuestions.map((question, index) => (
+              <div key={index} className="border-b border-gray-200 pb-6">
+                <p className="text-gray-700 mb-4">{question}</p>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { value: 1, label: 'Never' },
+                    { value: 2, label: 'Rarely' },
+                    { value: 3, label: 'Sometimes' },
+                    { value: 4, label: 'Often' },
+                    { value: 5, label: 'Always' }
+                  ].map((option) => {
+                    const isSelected = responses[`${category.id}_${index}`] === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        onClick={() => handleResponse(category.id, index, option.value)}
+                        className={`px-4 py-2 rounded-lg border transition-colors ${
+                          isSelected 
+                            ? 'bg-blue-600 text-white border-blue-600' 
+                            : 'bg-white text-gray-700 border-gray-300 hover:border-blue-300'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Navigation */}
+          <div className="flex justify-between">
+            <button
+              onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
+              disabled={currentStep === 0}
+              className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => {
+                const allAnswered = categoryQuestions.every((_, index) => 
+                  responses[`${category.id}_${index}`] !== undefined
+                );
+                if (allAnswered) {
+                  if (currentStep === categories.length - 1) {
+                    calculateResults();
+                  } else {
+                    setCurrentStep(currentStep + 1);
+                  }
+                }
+              }}
+              disabled={!categoryQuestions.every((_, index) => 
+                responses[`${category.id}_${index}`] !== undefined
+              )}
+              className="flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700"
+            >
+              {currentStep === categories.length - 1 ? 'Get Results' : 'Next'}
+              <ChevronRight className="w-5 h-5 ml-2" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Welcome Screen
+  return (
+    <div className="max-w-4xl mx-auto p-6 bg-gray-50 min-h-screen">
+      <div className="bg-white rounded-lg shadow-lg p-8 text-center">
+        <Heart className="w-16 h-16 text-blue-600 mx-auto mb-6" />
+        <h1 className="text-4xl font-bold text-gray-800 mb-4">Personal Hurry Inventory</h1>
+        <p className="text-xl text-gray-600 mb-6">
+          Based on John Mark Comer's "The Ruthless Elimination of Hurry"
+        </p>
+        <div className="max-w-2xl mx-auto text-left bg-blue-50 rounded-lg p-6 mb-8">
+          <h2 className="text-lg font-semibold text-blue-800 mb-4">What This Assessment Will Do:</h2>
+          <ul className="space-y-2 text-blue-700">
+            <li>• Evaluate your current "hurry level" across 6 key life areas</li>
+            <li>• Identify specific areas hindering your spiritual formation</li>
+            <li>• Provide personalized, practical recommendations</li>
+            <li>• Generate a downloadable action plan for positive change</li>
+          </ul>
+        </div>
+        <div className="text-gray-600 mb-8">
+          <p className="mb-2">This assessment takes about 10-15 minutes to complete.</p>
+          <p>You'll answer questions across 6 categories with 5 questions each.</p>
+        </div>
+        <button
+          onClick={() => setCurrentStep(0)}
+          className="px-8 py-4 bg-blue-600 text-white text-lg rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          Begin Assessment
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default HurryInventoryApp;
